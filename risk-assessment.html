@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local AI Package - Security Risk Assessment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 40px;
+            background: #f8f9fa;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+
+        .summary-card .number {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .label {
+            font-size: 1em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .critical { color: #dc3545; }
+        .high { color: #fd7e14; }
+        .medium { color: #ffc107; }
+        .low { color: #28a745; }
+        .info { color: #17a2b8; }
+
+        .risk-categories {
+            padding: 40px;
+        }
+
+        .category {
+            margin-bottom: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .category-header {
+            padding: 20px;
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: opacity 0.3s;
+        }
+
+        .category-header:hover {
+            opacity: 0.9;
+        }
+
+        .category-header .toggle {
+            font-size: 1.2em;
+        }
+
+        .category-content {
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out, padding 0.5s ease-out;
+        }
+
+        .category-content.active {
+            padding: 20px;
+            max-height: 2000px;
+        }
+
+        .risk-item {
+            background: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 5px solid;
+        }
+
+        .risk-item h4 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .risk-item p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .risk-item .impact {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-right: 10px;
+            color: white;
+        }
+
+        .mitigation {
+            background: white;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #28a745;
+        }
+
+        .mitigation h5 {
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+
+        .mitigation ul {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .affected-services {
+            margin-top: 10px;
+        }
+
+        .service-tag {
+            display: inline-block;
+            background: #007bff;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            margin-right: 8px;
+            margin-top: 5px;
+        }
+
+        footer {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .risk-categories {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Local AI Package Security Risk Assessment</h1>
+            <p>Comprehensive security analysis of the self-hosted AI infrastructure</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">Generated: <span id="date"></span></p>
+        </header>
+
+        <div class="summary">
+            <div class="summary-card">
+                <div class="number critical">5</div>
+                <div class="label">Critical</div>
+            </div>
+            <div class="summary-card">
+                <div class="number high">8</div>
+                <div class="label">High</div>
+            </div>
+            <div class="summary-card">
+                <div class="number medium">12</div>
+                <div class="label">Medium</div>
+            </div>
+            <div class="summary-card">
+                <div class="number low">7</div>
+                <div class="label">Low</div>
+            </div>
+            <div class="summary-card">
+                <div class="number info">10</div>
+                <div class="label">Services</div>
+            </div>
+        </div>
+
+        <div class="risk-categories">
+            <!-- Critical Risks -->
+            <div class="category">
+                <div class="category-header critical" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);" onclick="toggleCategory(this)">
+                    <span>Critical Risks (5)</span>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="category-content">
+                    <div class="risk-item" style="border-left-color: #dc3545;">
+                        <h4>Default/Weak Credentials in Example Configuration</h4>
+                        <span class="impact" style="background: #dc3545;">CRITICAL</span>
+                        <p>The .env.example file contains default credentials (e.g., "super-secret-key", "your-super-secret-and-long-postgres-password") that users might deploy without changing.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">n8n</span>
+                            <span class="service-tag">Supabase</span>
+                            <span class="service-tag">Neo4j</span>
+                            <span class="service-tag">Langfuse</span>
+                            <span class="service-tag">Flowise</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Add validation script to check for default passwords before starting services</li>
+                                <li>Generate random strong passwords automatically during setup</li>
+                                <li>Add warning messages in README about credential security</li>
+                                <li>Implement password strength requirements</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #dc3545;">
+                        <h4>Unsecured Services in Private Mode</h4>
+                        <span class="impact" style="background: #dc3545;">CRITICAL</span>
+                        <p>Multiple services (Ollama, SearXNG, Qdrant, Neo4j) don't have built-in authentication and are exposed in private mode. If network isolation is breached, these services are fully accessible.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">Ollama</span>
+                            <span class="service-tag">SearXNG</span>
+                            <span class="service-tag">Qdrant</span>
+                            <span class="service-tag">Neo4j</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement API key authentication for Qdrant</li>
+                                <li>Use Caddy reverse proxy with basic auth for all services</li>
+                                <li>Enable Neo4j authentication (NEO4J_AUTH)</li>
+                                <li>Restrict network access using Docker network isolation</li>
+                                <li>Document security implications in README</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #dc3545;">
+                        <h4>JWT Secret Exposure Risk</h4>
+                        <span class="impact" style="background: #dc3545;">CRITICAL</span>
+                        <p>JWT secrets and encryption keys stored in plain text .env files. Compromise of these keys allows token forgery and data decryption.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">n8n</span>
+                            <span class="service-tag">Supabase</span>
+                            <span class="service-tag">Langfuse</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Use Docker secrets instead of environment variables</li>
+                                <li>Implement secret rotation policies</li>
+                                <li>Add .env to .gitignore (verify it's not committed)</li>
+                                <li>Use external secret management (HashiCorp Vault, AWS Secrets Manager)</li>
+                                <li>Encrypt .env files at rest</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #dc3545;">
+                        <h4>Docker Socket Exposure</h4>
+                        <span class="impact" style="background: #dc3545;">CRITICAL</span>
+                        <p>The .env.example references DOCKER_SOCKET_LOCATION which could be mounted to containers, granting full Docker host control.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">Host System</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Never mount Docker socket to untrusted containers</li>
+                                <li>Use Docker-in-Docker if container needs Docker access</li>
+                                <li>Implement least-privilege container policies</li>
+                                <li>Add security warnings about Docker socket mounting</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #dc3545;">
+                        <h4>No TLS for Internal Service Communication</h4>
+                        <span class="impact" style="background: #dc3545;">CRITICAL</span>
+                        <p>All internal service-to-service communication (n8n to Postgres, Ollama, etc.) happens over unencrypted HTTP/TCP within Docker network.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">All Services</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Enable TLS for PostgreSQL connections</li>
+                                <li>Use encrypted Redis connections</li>
+                                <li>Implement service mesh with mTLS (e.g., Istio, Linkerd)</li>
+                                <li>Document network security boundaries</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- High Risks -->
+            <div class="category">
+                <div class="category-header high" style="background: linear-gradient(135deg, #fd7e14 0%, #e8590c 100%);" onclick="toggleCategory(this)">
+                    <span>High Risks (8)</span>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="category-content">
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Public Internet Exposure Without Hardening</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>The README guides users to deploy to cloud with public ports (80/443) but minimal security hardening. UFW firewall doesn't protect Docker-published ports.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">Caddy</span>
+                            <span class="service-tag">All Services</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement fail2ban for brute force protection</li>
+                                <li>Add rate limiting in Caddy configuration</li>
+                                <li>Enable DDoS protection at cloud provider level</li>
+                                <li>Implement IP allowlisting for admin interfaces</li>
+                                <li>Add security headers in Caddy (HSTS, CSP, X-Frame-Options)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>No Image Signature Verification</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>Docker images pulled from registries without signature verification. Risk of supply chain attacks through compromised images.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">All Services</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Enable Docker Content Trust (DCT)</li>
+                                <li>Pin specific image versions instead of "latest"</li>
+                                <li>Scan images for vulnerabilities (Trivy, Clair)</li>
+                                <li>Use private registry with image signing</li>
+                                <li>Implement software bill of materials (SBOM)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Shared Volume Security</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>The ./shared folder is mounted to n8n container, allowing file system access. Malicious workflows could read/write sensitive host files.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">n8n</span>
+                            <span class="service-tag">Host System</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Mount shared volumes as read-only where possible</li>
+                                <li>Use specific user/group permissions on mounted volumes</li>
+                                <li>Implement AppArmor/SELinux policies</li>
+                                <li>Limit shared volume to specific subdirectories</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Automated Supabase Repository Clone</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>start_services.py automatically clones Supabase repo from GitHub without verification. Risk of MITM attacks or compromised repository.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">Supabase</span>
+                            <span class="service-tag">Setup Process</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Verify git repository signatures</li>
+                                <li>Pin to specific Supabase version/commit hash</li>
+                                <li>Add checksum verification for cloned files</li>
+                                <li>Use HTTPS with certificate pinning</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Webhook Security</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>n8n webhooks exposed without authentication by default. Attackers could trigger workflows or extract data through webhook endpoints.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">n8n</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement webhook signature verification</li>
+                                <li>Use authentication headers for webhooks</li>
+                                <li>Enable IP allowlisting for webhook sources</li>
+                                <li>Rate limit webhook endpoints</li>
+                                <li>Monitor webhook activity for anomalies</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Database Backup and Recovery</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>No automated backup strategy documented. Risk of complete data loss in case of corruption, ransomware, or hardware failure.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">PostgreSQL</span>
+                            <span class="service-tag">Qdrant</span>
+                            <span class="service-tag">Neo4j</span>
+                            <span class="service-tag">ClickHouse</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement automated daily backups</li>
+                                <li>Store backups in separate location/cloud</li>
+                                <li>Encrypt backups at rest</li>
+                                <li>Test backup restoration regularly</li>
+                                <li>Document backup and recovery procedures</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Container Privilege Escalation</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>Some containers run with elevated privileges or without proper capability dropping, increasing attack surface.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">Multiple Services</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Run all containers as non-root users</li>
+                                <li>Drop all capabilities and add only required ones</li>
+                                <li>Set read-only root filesystem where possible</li>
+                                <li>Use security_opt: no-new-privileges</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #fd7e14;">
+                        <h4>Logging Contains Sensitive Data</h4>
+                        <span class="impact" style="background: #fd7e14;">HIGH</span>
+                        <p>Application logs may contain PII, API keys, or sensitive workflow data without redaction.</p>
+                        <div class="affected-services">
+                            <span class="service-tag">All Services</span>
+                        </div>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement log sanitization/redaction</li>
+                                <li>Encrypt logs at rest</li>
+                                <li>Set appropriate log retention policies</li>
+                                <li>Restrict log file access permissions</li>
+                                <li>Use structured logging with sensitive field filtering</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medium Risks -->
+            <div class="category">
+                <div class="category-header medium" style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);" onclick="toggleCategory(this)">
+                    <span>Medium Risks (12)</span>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="category-content">
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Session Management</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>No documented session timeout or concurrent session limits. Long-lived sessions increase risk of session hijacking.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement session timeout (15-30 minutes of inactivity)</li>
+                                <li>Add concurrent session detection</li>
+                                <li>Use secure session storage</li>
+                                <li>Implement logout on all devices functionality</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>No Intrusion Detection System</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>No IDS/IPS configured to detect suspicious activities or attacks.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement OSSEC or Wazuh</li>
+                                <li>Add anomaly detection for API calls</li>
+                                <li>Monitor for unusual file access patterns</li>
+                                <li>Set up alerting for security events</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>No Security Update Strategy</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Using "latest" tags means automatic updates but no change tracking. No security update notification system.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Subscribe to security mailing lists for all components</li>
+                                <li>Pin specific versions and update deliberately</li>
+                                <li>Implement automated vulnerability scanning</li>
+                                <li>Document update/patch procedures</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Email Configuration Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Email configured with fake SMTP credentials. Production deployments need proper email security (SPF, DKIM, DMARC).</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Configure production SMTP with authentication</li>
+                                <li>Implement SPF, DKIM, and DMARC records</li>
+                                <li>Use dedicated email service (SendGrid, AWS SES)</li>
+                                <li>Validate email templates for XSS vulnerabilities</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>API Rate Limiting</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>No explicit rate limiting configured for API endpoints, allowing potential abuse or DDoS.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement rate limiting in Caddy</li>
+                                <li>Add per-user/IP rate limits</li>
+                                <li>Configure Kong rate limiting plugin</li>
+                                <li>Monitor for rate limit violations</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Vector Database Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Qdrant stores embeddings that may contain sensitive information extracted from documents. No encryption at rest configured.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Enable Qdrant API key authentication</li>
+                                <li>Implement collection-level access control</li>
+                                <li>Encrypt vector database volumes</li>
+                                <li>Sanitize documents before embedding</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>CORS and CSP Configuration</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>No documented CORS or Content Security Policy configuration, potentially allowing cross-origin attacks.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Configure strict CORS policies</li>
+                                <li>Implement Content Security Policy headers</li>
+                                <li>Add X-Frame-Options to prevent clickjacking</li>
+                                <li>Enable HSTS for HTTPS enforcement</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Minio Object Storage Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Minio used for Langfuse storage with default credentials. Object storage can contain sensitive trace data.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Change default Minio credentials</li>
+                                <li>Enable Minio encryption at rest</li>
+                                <li>Implement bucket policies with least privilege</li>
+                                <li>Enable versioning for data recovery</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Redis/Valkey Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Redis (Valkey) using default auth token "LOCALONLYREDIS". Cache may contain sensitive session data.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Generate strong Redis password</li>
+                                <li>Enable Redis TLS for production</li>
+                                <li>Disable dangerous commands (FLUSHALL, KEYS)</li>
+                                <li>Implement Redis ACLs for fine-grained access</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>n8n Workflow Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>n8n workflows can execute arbitrary code and access credentials. Malicious or compromised workflows pose significant risk.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement workflow approval process</li>
+                                <li>Use code sandboxing for custom code nodes</li>
+                                <li>Audit workflows regularly</li>
+                                <li>Implement credential access logging</li>
+                                <li>Restrict workflow modification permissions</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Open WebUI Function Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Open WebUI functions can call external webhooks (n8n_pipe.py). Malicious functions could exfiltrate data or trigger unauthorized workflows.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Implement function approval workflow</li>
+                                <li>Validate and sanitize function inputs</li>
+                                <li>Restrict function access to trusted users</li>
+                                <li>Audit function execution logs</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #ffc107;">
+                        <h4>Ollama Model Security</h4>
+                        <span class="impact" style="background: #ffc107;">MEDIUM</span>
+                        <p>Ollama automatically downloads LLM models without verification. Compromised models could contain malicious code or backdoors.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Verify model checksums after download</li>
+                                <li>Use trusted model sources only</li>
+                                <li>Implement model scanning for malicious patterns</li>
+                                <li>Restrict model download to admin users</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Low Risks -->
+            <div class="category">
+                <div class="category-header low" style="background: linear-gradient(135deg, #28a745 0%, #218838 100%);" onclick="toggleCategory(this)">
+                    <span>Low Risks (7)</span>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="category-content">
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>Container Resource Limits</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>No memory or CPU limits defined for containers, potentially allowing resource exhaustion attacks.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Set memory and CPU limits for all containers</li>
+                                <li>Implement container resource monitoring</li>
+                                <li>Configure OOM killer preferences</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>Log File Rotation</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>Limited log rotation configuration (max 1MB, 1 file) may cause log loss during security incidents.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Increase log retention for critical services</li>
+                                <li>Implement centralized log aggregation</li>
+                                <li>Configure log shipping to external storage</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>DNS Security</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>No DNSSEC or DNS-over-HTTPS configuration documented for DNS resolution.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Configure Docker to use secure DNS resolvers</li>
+                                <li>Implement DNSSEC validation</li>
+                                <li>Consider DNS-over-HTTPS for external queries</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>Time Synchronization</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>No explicit NTP configuration for containers, potentially causing time-based security issues.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Ensure host system uses NTP</li>
+                                <li>Verify container time synchronization</li>
+                                <li>Monitor for time drift</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>Telemetry and Analytics</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>Langfuse telemetry enabled by default. May leak usage patterns to external services.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Review and disable unnecessary telemetry</li>
+                                <li>Ensure telemetry doesn't include PII</li>
+                                <li>Document what data is collected</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>Health Check Endpoints</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>Health check endpoints may expose version information useful for attackers.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Minimize information in health checks</li>
+                                <li>Restrict access to health endpoints</li>
+                                <li>Use authenticated health checks</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="risk-item" style="border-left-color: #28a745;">
+                        <h4>SearXNG Secret Key Generation</h4>
+                        <span class="impact" style="background: #28a745;">LOW</span>
+                        <p>SearXNG secret key generated automatically but script has fallback documentation if it fails.</p>
+                        <div class="mitigation">
+                            <h5>Recommended Mitigations:</h5>
+                            <ul>
+                                <li>Verify secret key generation succeeds</li>
+                                <li>Add error handling for key generation failures</li>
+                                <li>Document manual generation process</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <h3>Overall Risk Assessment Summary</h3>
+            <p style="margin: 20px 0;">This self-hosted AI package provides powerful local AI capabilities but requires significant security hardening for production use. The primary concerns are credential management, network exposure, and lack of authentication on several services.</p>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color critical"></div>
+                    <span>Critical: Immediate action required</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color high"></div>
+                    <span>High: Address before production</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color medium"></div>
+                    <span>Medium: Important to address</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color low"></div>
+                    <span>Low: Good practice</span>
+                </div>
+            </div>
+
+            <p style="margin-top: 30px; font-size: 0.9em; opacity: 0.8;">
+                This assessment is based on the codebase analysis and may not reflect all runtime configurations.<br>
+                Regular security audits and penetration testing are recommended.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Set current date
+        document.getElementById('date').textContent = new Date().toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        // Toggle category visibility
+        function toggleCategory(header) {
+            const content = header.nextElementSibling;
+            const toggle = header.querySelector('.toggle');
+
+            if (content.classList.contains('active')) {
+                content.classList.remove('active');
+                toggle.textContent = '▼';
+            } else {
+                content.classList.add('active');
+                toggle.textContent = '▲';
+            }
+        }
+
+        // Open all categories by default
+        document.addEventListener('DOMContentLoaded', function() {
+            const headers = document.querySelectorAll('.category-header');
+            headers.forEach(header => {
+                const content = header.nextElementSibling;
+                const toggle = header.querySelector('.toggle');
+                content.classList.add('active');
+                toggle.textContent = '▲';
+            });
+        });
+    </script>
+</body>
+</html>
